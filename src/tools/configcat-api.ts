@@ -2382,7 +2382,8 @@ async function executeApiTool(
       validatedArgs = zodSchema.parse(argsToParse);
     } catch (error: unknown) {
       if (error instanceof ZodError) {
-        const validationErrorMessage = `Invalid arguments for tool '${toolName}': ${error.issues.map(e => `${e.path.join(".")} (${e.code}): ${e.message}`).join(", ")}`;
+        const issues = error.issues.map(e => `${e.path.join(".")} (${e.code}): ${e.message}`).join(", ");
+        const validationErrorMessage = `Invalid arguments for tool '${toolName}': ${issues}`;
         return { content: [{ type: "text", text: validationErrorMessage }] };
       } else {
         const errorMessage = error instanceof Error ? error.message : String(error);
