@@ -2,7 +2,6 @@ import type { CallToolResult, McpServer } from "@modelcontextprotocol/server";
 import { z, ZodError } from "zod";
 import type { ZodRawShape } from "zod";
 import { appendQueryParams } from "../helpers/query-params.js";
-import { toMcpInputSchema } from "../helpers/zod-schema.js";
 import type { HttpClient } from "../http";
 
 // Type definition for JSON objects
@@ -34,7 +33,7 @@ const toolDefinitionMap = new Map<string, McpToolDefinition>([
     name: "update-change-request",
     description: "Updates the metadata of a Change Request, such as title, note, schedule, etc.",
     inputSchema: {
-      "changeRequestId": z.number().int().describe("The identifier of the Change Request."), "requestBody": z.object({ "title": z.string().max(255).describe("The updated title of the Change Request."), "reason": z.union([z.string().max(1000).describe("The updated optional notes describing the purpose of the Change Request."), z.null().describe("The updated optional notes describing the purpose of the Change Request.")]).describe("The updated optional notes describing the purpose of the Change Request.").optional(), "applyAt": z.union([z.string().datetime({ offset: true }).describe("The updated optional UTC date and time when the Change Request should be applied automatically."), z.null().describe("The updated optional UTC date and time when the Change Request should be applied automatically.")]).describe("The updated optional UTC date and time when the Change Request should be applied automatically.").optional(), "bypassApproval": z.union([z.boolean().describe("The updated bypass-approval flag for scheduled changes."), z.null().describe("The updated bypass-approval flag for scheduled changes.")]).describe("The updated bypass-approval flag for scheduled changes.").optional() }).describe("The JSON request body."),
+      "changeRequestId": z.number().int().describe("The identifier of the Change Request."), "requestBody": z.object({ "title": z.string().max(255).describe("The updated title of the Change Request."), "reason": z.union([z.string().max(1000).describe("The updated optional notes describing the purpose of the Change Request."), z.null().describe("The updated optional notes describing the purpose of the Change Request.")]).describe("The updated optional notes describing the purpose of the Change Request.").optional(), "applyAt": z.union([z.iso.datetime({ offset: true }).describe("The updated optional UTC date and time when the Change Request should be applied automatically."), z.null().describe("The updated optional UTC date and time when the Change Request should be applied automatically.")]).describe("The updated optional UTC date and time when the Change Request should be applied automatically.").optional(), "bypassApproval": z.union([z.boolean().describe("The updated bypass-approval flag for scheduled changes."), z.null().describe("The updated bypass-approval flag for scheduled changes.")]).describe("The updated bypass-approval flag for scheduled changes.").optional() }).describe("The JSON request body."),
     },
     method: "put",
     pathTemplate: "/v2/change-requests/{changeRequestId}",
@@ -44,7 +43,7 @@ const toolDefinitionMap = new Map<string, McpToolDefinition>([
     name: "list-change-requests",
     description: "Returns Change Requests of a Product with optional filtering and pagination.",
     inputSchema: {
-      "productId": z.string().uuid().describe("The identifier of the Product."), "configId": z.string().uuid().describe("Filter Change Requests by Config identifier.").optional(), "environmentId": z.string().uuid().describe("Filter Change Requests by Environment identifier.").optional(), "settingId": z.number().describe("Filter Change Requests by Setting identifier.").optional(), "changeRequestStatusFilter": z.array(z.enum(["open", "applied", "closed"]).describe("The lifecycle status of a Change Request.")).describe("Filter Change Requests by status values.").optional(), "scheduleFilter": z.enum(["nonScheduled", "scheduled"]).describe("Filter Change Requests by schedule state.").optional(), "approveRequiredFilter": z.enum(["approveNotRequired", "approveRequired"]).describe("Filter Change Requests by approval requirement.").optional(), "needsAttentionFilter": z.enum(["notNeedsAttention", "needsAttention"]).describe("Filter Change Requests by whether they need attention.").optional(), "pageNumber": z.number().gte(1).lte(2147483647).describe("Page number (min: 1).").default(1), "pageSize": z.number().gte(1).lte(100).describe("Page size (min: 1, max: 100).").default(25),
+      "productId": z.guid().describe("The identifier of the Product."), "configId": z.guid().describe("Filter Change Requests by Config identifier.").optional(), "environmentId": z.guid().describe("Filter Change Requests by Environment identifier.").optional(), "settingId": z.number().describe("Filter Change Requests by Setting identifier.").optional(), "changeRequestStatusFilter": z.array(z.enum(["open", "applied", "closed"]).describe("The lifecycle status of a Change Request.")).describe("Filter Change Requests by status values.").optional(), "scheduleFilter": z.enum(["nonScheduled", "scheduled"]).describe("Filter Change Requests by schedule state.").optional(), "approveRequiredFilter": z.enum(["approveNotRequired", "approveRequired"]).describe("Filter Change Requests by approval requirement.").optional(), "needsAttentionFilter": z.enum(["notNeedsAttention", "needsAttention"]).describe("Filter Change Requests by whether they need attention.").optional(), "pageNumber": z.number().gte(1).lte(2147483647).describe("Page number (min: 1).").default(1), "pageSize": z.number().gte(1).lte(100).describe("Page size (min: 1, max: 100).").default(25),
     },
     method: "get",
     pathTemplate: "/v2/products/{productId}/change-requests",
@@ -71,7 +70,7 @@ const toolDefinitionMap = new Map<string, McpToolDefinition>([
     description: `This endpoint returns the list of the Tags in a 
 specified Product, identified by the \`productId\` parameter.`,
     inputSchema: {
-      productId: z.string().uuid().describe("The identifier of the Product."),
+      productId: z.guid().describe("The identifier of the Product."),
     },
     method: "get",
     pathTemplate: "/v1/products/{productId}/tags",
@@ -82,7 +81,7 @@ specified Product, identified by the \`productId\` parameter.`,
     description: `This endpoint creates a new Tag in a specified Product 
 identified by the \`productId\` parameter, which can be obtained from the [List Products](#operation/list-products) endpoint.`,
     inputSchema: {
-      productId: z.string().uuid().describe("The identifier of the Organization."),
+      productId: z.guid().describe("The identifier of the Organization."),
       requestBody: z.object({
         name: z.string().min(1).max(255).describe("Name of the Tag."),
         color: z.string().max(255).nullable().optional().describe("Color of the Tag. Possible values: `panther`, `whale`, `salmon`, `lizard`, `canary`, `koala`, or any HTML color code."),
@@ -97,7 +96,7 @@ identified by the \`productId\` parameter, which can be obtained from the [List 
     description: `This endpoint returns the list of the Webhooks that belongs to the given Product identified by the
 \`productId\` parameter, which can be obtained from the [List Products](#operation/list-products) endpoint.`,
     inputSchema: {
-      productId: z.string().uuid().describe("The identifier of the Product."),
+      productId: z.guid().describe("The identifier of the Product."),
     },
     method: "get",
     pathTemplate: "/v1/products/{productId}/webhooks",
@@ -108,7 +107,7 @@ identified by the \`productId\` parameter, which can be obtained from the [List 
     description: `This endpoint returns the list of the Configs that belongs to the given Product identified by the
 \`productId\` parameter, which can be obtained from the [List Products](#operation/list-products) endpoint.`,
     inputSchema: {
-      productId: z.string().uuid().describe("The identifier of the Product."),
+      productId: z.guid().describe("The identifier of the Product."),
     },
     method: "get",
     pathTemplate: "/v1/products/{productId}/configs",
@@ -119,7 +118,7 @@ identified by the \`productId\` parameter, which can be obtained from the [List 
     description: `This endpoint creates a new Config in a specified Product 
 identified by the \`productId\` parameter, which can be obtained from the [List Products](#operation/list-products) endpoint.`,
     inputSchema: {
-      productId: z.string().uuid().describe("The identifier of the Product."),
+      productId: z.guid().describe("The identifier of the Product."),
       requestBody: z.object({
         name: z.string().min(1).max(255).describe("The name of the Config."),
         description: z.string().max(1000).nullable().optional().describe("The description of the Config."),
@@ -136,7 +135,7 @@ identified by the \`productId\` parameter, which can be obtained from the [List 
     description: `This endpoint returns the list of the Environments that belongs to the given Product identified by the
 \`productId\` parameter, which can be obtained from the [List Products](#operation/list-products) endpoint.`,
     inputSchema: {
-      productId: z.string().uuid().describe("The identifier of the Product."),
+      productId: z.guid().describe("The identifier of the Product."),
     },
     method: "get",
     pathTemplate: "/v1/products/{productId}/environments",
@@ -147,7 +146,7 @@ identified by the \`productId\` parameter, which can be obtained from the [List 
     description: `This endpoint creates a new Environment in a specified Product 
 identified by the \`productId\` parameter, which can be obtained from the [List Products](#operation/list-products) endpoint.`,
     inputSchema: {
-      productId: z.string().uuid().describe("The identifier of the Product."),
+      productId: z.guid().describe("The identifier of the Product."),
       requestBody: z.object({
         name: z.string().min(1).max(255).describe("The name of the Environment."),
         color: z.string().max(255).nullable().optional().describe("The color of the Environment. RGB or HTML color codes are allowed."),
@@ -164,7 +163,7 @@ identified by the \`productId\` parameter, which can be obtained from the [List 
     description: `This endpoint returns the list of the Permission Groups that belongs to the given Product identified by the
 \`productId\` parameter, which can be obtained from the [List Products](#operation/list-products) endpoint.`,
     inputSchema: {
-      productId: z.string().uuid().describe("The identifier of the Product."),
+      productId: z.guid().describe("The identifier of the Product."),
     },
     method: "get",
     pathTemplate: "/v1/products/{productId}/permissions",
@@ -175,7 +174,7 @@ identified by the \`productId\` parameter, which can be obtained from the [List 
     description: `This endpoint creates a new Permission Group in a specified Product 
 identified by the \`productId\` parameter, which can be obtained from the [List Products](#operation/list-products) endpoint.`,
     inputSchema: {
-      productId: z.string().uuid().describe("The identifier of the Product."),
+      productId: z.guid().describe("The identifier of the Product."),
       requestBody: z.object({
         name: z.string().min(1).max(255).describe("Name of the Permission Group."),
         canManageMembers: z.boolean().optional().describe("Group members can manage team members."),
@@ -201,13 +200,13 @@ identified by the \`productId\` parameter, which can be obtained from the [List 
         accessType: z.enum(["readOnly", "full", "custom"]).optional().describe("Represent the Feature Management permission."),
         newEnvironmentAccessType: z.enum(["full", "readOnly", "none"]).optional().describe("Represent the environment specific Feature Management permission."),
         environmentAccesses: z.array(z.object({
-          environmentId: z.string().uuid().describe("Identifier of the Environment."),
+          environmentId: z.guid().describe("Identifier of the Environment."),
           environmentAccessType: z.enum(["full", "readOnly", "none"]).describe("Represent the environment specific Feature Management permission."),
         })).nullable().optional().describe("List of environment specific permissions."),
         approvalPermissionType: z.enum(["cannotApprove", "canApproveOthers", "canBypassApproval", "custom"]).optional().describe("Represents the permission group level change request approval permission."),
         newEnvironmentApprovalPermissionType: z.enum(["cannotApprove", "canApproveOthers", "canBypassApproval"]).optional().describe("Represents the environment specific change request approval permission."),
         environmentApprovalPermissions: z.array(z.object({
-          environmentId: z.string().uuid().describe("Identifier of the Environment."),
+          environmentId: z.guid().describe("Identifier of the Environment."),
           environmentApprovalPermissionType: z.enum(["cannotApprove", "canApproveOthers", "canBypassApproval"]).describe("Represents the environment specific change request approval permission."),
         })).nullable().optional().describe("List of environment specific change request approval permissions."),
         canDisable2FA: z.boolean().optional().describe("Group members can disable two-factor authentication for other members."),
@@ -222,7 +221,7 @@ identified by the \`productId\` parameter, which can be obtained from the [List 
     description: `This endpoint returns the list of the Integrations that belongs to the given Product identified by the
 \`productId\` parameter, which can be obtained from the [List Products](#operation/list-products) endpoint.`,
     inputSchema: {
-      productId: z.string().uuid().describe("The identifier of the Product."),
+      productId: z.guid().describe("The identifier of the Product."),
     },
     method: "get",
     pathTemplate: "/v1/products/{productId}/integrations",
@@ -254,13 +253,13 @@ The Parameters dictionary differs for each IntegrationType:
   - \`server\`: Twilio Segment Server. Available values: \`Us\`, \`Eu\`. Default: \`Us\`.
 - PubNub (work in progress)`,
     inputSchema: {
-      productId: z.string().uuid().describe("The identifier of the Product."),
+      productId: z.guid().describe("The identifier of the Product."),
       requestBody: z.object({
         integrationType: z.enum(["dataDog", "slack", "amplitude", "mixPanel", "segment", "pubNub"]).describe("The type of the Integration."),
         name: z.string().min(1).max(255).describe("Name of the Integration."),
-        parameters: z.record(z.string()).describe("Parameters of the Integration."),
-        environmentIds: z.array(z.string().uuid()).describe("List of Environment IDs that are connected with this Integration. If the list is empty, all the Environments are connected."),
-        configIds: z.array(z.string().uuid()).describe("List of Config IDs that are connected with this Integration. If the list is empty, all the Configs are connected."),
+        parameters: z.record(z.string(), z.string()).describe("Parameters of the Integration."),
+        environmentIds: z.array(z.guid()).describe("List of Environment IDs that are connected with this Integration. If the list is empty, all the Environments are connected."),
+        configIds: z.array(z.guid()).describe("List of Config IDs that are connected with this Integration. If the list is empty, all the Configs are connected."),
       }),
     },
     method: "post",
@@ -272,7 +271,7 @@ The Parameters dictionary differs for each IntegrationType:
     description: `This endpoint returns the list of the Segments that belongs to the given Product identified by the
 \`productId\` parameter, which can be obtained from the [List Products](#operation/list-products) endpoint.`,
     inputSchema: {
-      productId: z.string().uuid().describe("The identifier of the Product."),
+      productId: z.guid().describe("The identifier of the Product."),
     },
     method: "get",
     pathTemplate: "/v1/products/{productId}/segments",
@@ -283,7 +282,7 @@ The Parameters dictionary differs for each IntegrationType:
     description: `This endpoint creates a new Segment in a specified Product 
 identified by the \`productId\` parameter, which can be obtained from the [List Products](#operation/list-products) endpoint.`,
     inputSchema: {
-      productId: z.string().uuid().describe("The identifier of the Product."),
+      productId: z.guid().describe("The identifier of the Product."),
       requestBody: z.object({
         name: z.string().min(1).max(255).describe("Name of the Segment."),
         description: z.string().min(0).max(1000).nullable().optional().describe("Description of the Segment."),
@@ -307,7 +306,7 @@ identified by the \`productId\` parameter, which can be obtained from the [List 
     description: `This endpoint returns the list of the Feature Flags and Settings defined in a 
 specified Config, identified by the \`configId\` parameter.`,
     inputSchema: {
-      configId: z.string().uuid().describe("The identifier of the Config."),
+      configId: z.guid().describe("The identifier of the Config."),
     },
     method: "get",
     pathTemplate: "/v1/configs/{configId}/settings",
@@ -320,7 +319,7 @@ identified by the \`configId\` parameter.
 
 **Important:** The \`key\` attribute must be unique within the given Config.`,
     inputSchema: {
-      configId: z.string().uuid().describe("The identifier of the Config."),
+      configId: z.guid().describe("The identifier of the Config."),
       requestBody: z.object({
         name: z.string().min(1).max(255).describe("The name of the Feature Flag or Setting."),
         hint: z.string().min(0).max(1000).nullable().optional().describe("A short description for the setting, shown on the Dashboard UI."),
@@ -340,7 +339,7 @@ identified by the \`configId\` parameter.
           hint: z.string().min(0).max(1000).nullable().optional().describe("The name of the Predefined Variation, shown on the Dashboard UI. If not set, the Value will be shown."),
         }).describe("A Predefined Variation.")).nullable().optional().describe("The Feature Flag or Setting's Variations."),
         initialValues: z.array(z.object({
-          environmentId: z.string().uuid().describe("The ID of the Environment where the initial value must be set."),
+          environmentId: z.guid().describe("The ID of the Environment where the initial value must be set."),
           value: z.union([z.boolean(), z.string(), z.number()]).describe("The initial value in the given Environment. It must respect the setting type. In some generated clients for strictly typed languages, you may use double/float properties to handle integer values. In case of a Feature Flag with predefined variations, the value must match one of the predefined variations' value."),
         })).nullable().optional().describe("Optional, initial value of the Feature Flag or Setting in the given Environments. Only one of the SettingIdToInitFrom or the InitialValues properties can be set."),
         settingIdToInitFrom: z.number().int().nullable().optional().describe("Optional, the SettingId to initialize the values and tags of the Feature Flag or Setting from. Only can be set if you have at least ReadOnly access in all the Environments. Only one of the SettingIdToInitFrom or the InitialValues properties can be set."),
@@ -354,9 +353,9 @@ identified by the \`configId\` parameter.
     name: "list-auditlogs",
     description: "This endpoint returns the list of Audit log items for a given Product and the result can be optionally filtered by Config and/or Environment.",
     inputSchema: {
-      productId: z.string().uuid().describe("The identifier of the Product."),
-      configId: z.string().uuid().optional().describe("The identifier of the Config."),
-      environmentId: z.string().uuid().optional().describe("The identifier of the Environment."),
+      productId: z.guid().describe("The identifier of the Product."),
+      configId: z.guid().optional().describe("The identifier of the Config."),
+      environmentId: z.guid().optional().describe("The identifier of the Environment."),
       auditLogType: z.enum([
         "productCreated", "productChanged", "productDeleted", "productsReordered", "productPreferencesUpdated",
         "teamMemberInvited", "teamMemberInvitationRevoked", "teamMemberJoined", "teamMemberPermissionGroupChanged",
@@ -389,8 +388,8 @@ identified by the \`configId\` parameter.
         "changeRequestCommentAdded", "changeRequestCommentEdited", "changeRequestCommentDeleted",
         "changeRequestSettingDeleted", "changeRequestNeedsAttentionFixed", "changeRequestOwnershipClaimed",
       ]).nullable().optional().describe("Filter Audit logs by Audit log type."),
-      fromUtcDateTime: z.string().datetime().optional().describe("Filter Audit logs by starting UTC date."),
-      toUtcDateTime: z.string().datetime().optional().describe("Filter Audit logs by ending UTC date."),
+      fromUtcDateTime: z.iso.datetime().optional().describe("Filter Audit logs by starting UTC date."),
+      toUtcDateTime: z.iso.datetime().optional().describe("Filter Audit logs by ending UTC date."),
       pageNumber: z.number().int().min(1).max(2147483647).describe("Page number (min: 1).").default(1),
       pageSize: z.number().int().min(1).max(100).describe("Page size (min: 1, max: 100).").default(100),
     },
@@ -403,11 +402,11 @@ identified by the \`configId\` parameter.
     description: `This endpoint returns the list of Zombie (stale) flags for a given Product 
 and the result can be optionally filtered by various parameters.`,
     inputSchema: {
-      productId: z.string().uuid().describe("The identifier of the Product."),
+      productId: z.guid().describe("The identifier of the Product."),
       scope: z.enum(["all", "watchedByMe"]).optional().describe("The scope of the report."),
       staleFlagAgeDays: z.number().int().min(7).max(90).optional().describe("The inactivity in days after a feature flag should be considered stale."),
       staleFlagStaleInEnvironmentsType: z.enum(["staleInAnyEnvironments", "staleInAllEnvironments"]).optional().describe("Consider a feature flag as stale if the feature flag is stale in all/any of the environments."),
-      ignoredEnvironmentIds: z.array(z.string().uuid()).optional().describe("Ignore environment identifiers from the report."),
+      ignoredEnvironmentIds: z.array(z.guid()).optional().describe("Ignore environment identifiers from the report."),
       ignoredTagIds: z.array(z.number().int()).optional().describe("Ignore feature flags from the report based on their tag identifiers."),
     },
     method: "get",
@@ -429,7 +428,7 @@ and the result can be optionally filtered by various parameters.`,
     description: `This endpoint returns the metadata of a Config
 identified by the \`configId\`.`,
     inputSchema: {
-      configId: z.string().uuid().describe("The identifier of the Config."),
+      configId: z.guid().describe("The identifier of the Config."),
     },
     method: "get",
     pathTemplate: "/v1/configs/{configId}",
@@ -439,7 +438,7 @@ identified by the \`configId\`.`,
     name: "update-config",
     description: "This endpoint updates a Config identified by the `configId` parameter.",
     inputSchema: {
-      configId: z.string().uuid().describe("The identifier of the Config."),
+      configId: z.guid().describe("The identifier of the Config."),
       requestBody: z.object({
         name: z.string().min(0).max(255).nullable().describe("The name of the Config."),
         description: z.string().min(0).max(1000).nullable().describe("The description of the Config."),
@@ -454,7 +453,7 @@ identified by the \`configId\`.`,
     name: "delete-config",
     description: "This endpoint removes a Config identified by the `configId` parameter.",
     inputSchema: {
-      configId: z.string().uuid().describe("The identifier of the Config."),
+      configId: z.guid().describe("The identifier of the Config."),
     },
     method: "delete",
     pathTemplate: "/v1/configs/{configId}",
@@ -465,7 +464,7 @@ identified by the \`configId\`.`,
     description: `This endpoint returns the metadata of an Environment 
 identified by the \`environmentId\`.`,
     inputSchema: {
-      environmentId: z.string().uuid().describe("The identifier of the Environment."),
+      environmentId: z.guid().describe("The identifier of the Environment."),
     },
     method: "get",
     pathTemplate: "/v1/environments/{environmentId}",
@@ -475,7 +474,7 @@ identified by the \`environmentId\`.`,
     name: "update-environment",
     description: "This endpoint updates an Environment identified by the `environmentId` parameter.",
     inputSchema: {
-      environmentId: z.string().uuid().describe("The identifier of the Environment."),
+      environmentId: z.guid().describe("The identifier of the Environment."),
       requestBody: z.object({
         name: z.string().min(0).max(255).nullable().optional().describe("The name of the Environment."),
         color: z.string().min(0).max(255).nullable().optional().describe("The color of the Environment. RGB or HTML color codes are allowed."),
@@ -493,7 +492,7 @@ identified by the \`environmentId\`.`,
 If the \`cleanupAuditLogs\` flag is set to true, it also deletes the audit log records related to the environment
 (except for the \`Created a new environment\` and \`Deleted an environment\` records).`,
     inputSchema: {
-      environmentId: z.string().uuid().describe("The identifier of the Environment."),
+      environmentId: z.guid().describe("The identifier of the Environment."),
       cleanupAuditLogs: z.boolean().optional().describe("An optional flag which indicates whether the audit log records related to the environment should be deleted or not."),
     },
     method: "delete",
@@ -542,13 +541,13 @@ identified by the \`permissionGroupId\`.`,
         accessType: z.enum(["readOnly", "full", "custom"]).nullable().optional().describe("Represent the Feature Management permission."),
         newEnvironmentAccessType: z.enum(["full", "readOnly", "none"]).nullable().optional().describe("Represent the environment specific Feature Management permission."),
         environmentAccesses: z.array(z.object({
-          environmentId: z.string().uuid().describe("Identifier of the Environment."),
+          environmentId: z.guid().describe("Identifier of the Environment."),
           environmentAccessType: z.enum(["full", "readOnly", "none"]).describe("Represent the environment specific Feature Management permission."),
         })).nullable().optional().describe("List of environment specific permissions."),
         approvalPermissionType: z.enum(["cannotApprove", "canApproveOthers", "canBypassApproval", "custom"]).nullable().optional().describe("Represents the permission group level change request approval permission."),
         newEnvironmentApprovalPermissionType: z.enum(["cannotApprove", "canApproveOthers", "canBypassApproval"]).nullable().optional().describe("Represents the environment specific change request approval permission."),
         environmentApprovalPermissions: z.array(z.object({
-          environmentId: z.string().uuid().describe("Identifier of the Environment."),
+          environmentId: z.guid().describe("Identifier of the Environment."),
           environmentApprovalPermissionType: z.enum(["cannotApprove", "canApproveOthers", "canBypassApproval"]).describe("Represents the environment specific change request approval permission."),
         })).nullable().optional().describe("List of environment specific change request approval permissions."),
       }),
@@ -572,7 +571,7 @@ identified by the \`permissionGroupId\`.`,
     description: `This endpoint returns the metadata of an Integration
 identified by the \`integrationId\`.`,
     inputSchema: {
-      integrationId: z.string().uuid().describe("The identifier of the Integration."),
+      integrationId: z.guid().describe("The identifier of the Integration."),
     },
     method: "get",
     pathTemplate: "/v1/integrations/{integrationId}",
@@ -603,12 +602,12 @@ The Parameters dictionary differs for each IntegrationType:
   - \`server\`: Twilio Segment Server. Available values: \`Us\`, \`Eu\`. Default: \`Us\`.
 - PubNub (work in progress)`,
     inputSchema: {
-      integrationId: z.string().uuid().describe("The identifier of the Integration."),
+      integrationId: z.guid().describe("The identifier of the Integration."),
       requestBody: z.object({
         name: z.string().min(1).max(255).describe("Name of the Integration."),
-        parameters: z.record(z.string()).describe("Parameters of the Integration."),
-        environmentIds: z.array(z.string().uuid()).describe("List of Environment IDs that are connected with this Integration. If the list is empty, all the Environments are connected."),
-        configIds: z.array(z.string().uuid()).describe("List of Config IDs that are connected with this Integration. If the list is empty, all the Configs are connected."),
+        parameters: z.record(z.string(), z.string()).describe("Parameters of the Integration."),
+        environmentIds: z.array(z.guid()).describe("List of Environment IDs that are connected with this Integration. If the list is empty, all the Environments are connected."),
+        configIds: z.array(z.guid()).describe("List of Config IDs that are connected with this Integration. If the list is empty, all the Configs are connected."),
       }),
     },
     method: "put",
@@ -619,7 +618,7 @@ The Parameters dictionary differs for each IntegrationType:
     name: "delete-integration",
     description: "This endpoint removes a Integration identified by the `integrationId` parameter.",
     inputSchema: {
-      integrationId: z.string().uuid().describe("The identifier of the Integration."),
+      integrationId: z.guid().describe("The identifier of the Integration."),
     },
     method: "delete",
     pathTemplate: "/v1/integrations/{integrationId}",
@@ -629,8 +628,8 @@ The Parameters dictionary differs for each IntegrationType:
     name: "get-sdk-keys",
     description: "This endpoint returns the SDK Key for your Config in a specified Environment.",
     inputSchema: {
-      configId: z.string().uuid().describe("The identifier of the Config."),
-      environmentId: z.string().uuid().describe("The identifier of the Environment."),
+      configId: z.guid().describe("The identifier of the Config."),
+      environmentId: z.guid().describe("The identifier of the Environment."),
     },
     method: "get",
     pathTemplate: "/v1/configs/{configId}/environments/{environmentId}",
@@ -640,10 +639,10 @@ The Parameters dictionary differs for each IntegrationType:
     name: "list-organization-auditlogs",
     description: "This endpoint returns the list of Audit log items for a given Organization and the result can be optionally filtered by Product and/or Config and/or Environment.",
     inputSchema: {
-      organizationId: z.string().uuid().describe("The identifier of the Organization."),
-      productId: z.string().uuid().optional().describe("The identifier of the Product."),
-      configId: z.string().uuid().optional().describe("The identifier of the Config."),
-      environmentId: z.string().uuid().optional().describe("The identifier of the Environment."),
+      organizationId: z.guid().describe("The identifier of the Organization."),
+      productId: z.guid().optional().describe("The identifier of the Product."),
+      configId: z.guid().optional().describe("The identifier of the Config."),
+      environmentId: z.guid().optional().describe("The identifier of the Environment."),
       auditLogType: z.enum([
         "productCreated", "productChanged", "productDeleted", "productsReordered", "productPreferencesUpdated",
         "teamMemberInvited", "teamMemberInvitationRevoked", "teamMemberJoined", "teamMemberPermissionGroupChanged",
@@ -676,8 +675,8 @@ The Parameters dictionary differs for each IntegrationType:
         "changeRequestCommentAdded", "changeRequestCommentEdited", "changeRequestCommentDeleted",
         "changeRequestSettingDeleted", "changeRequestNeedsAttentionFixed", "changeRequestOwnershipClaimed",
       ]).nullable().optional().describe("Filter Audit logs by Audit log type."),
-      fromUtcDateTime: z.string().datetime().optional().describe("Filter Audit logs by starting UTC date."),
-      toUtcDateTime: z.string().datetime().optional().describe("Filter Audit logs by ending UTC date."),
+      fromUtcDateTime: z.iso.datetime().optional().describe("Filter Audit logs by starting UTC date."),
+      toUtcDateTime: z.iso.datetime().optional().describe("Filter Audit logs by ending UTC date."),
       pageNumber: z.number().int().min(1).max(2147483647).describe("Page number (min: 1).").default(1),
       pageSize: z.number().int().min(1).max(100).describe("Page size (min: 1, max: 100).").default(100),
     },
@@ -695,7 +694,7 @@ The results may vary based on the access level of the user who calls the endpoin
 - When it's called without Organization Admin privileges, the result will contain each Organization Admin along with members 
   of those products where the caller has \`Team members and permission groups\` (\`canManageMembers\`) permission.`,
     inputSchema: {
-      organizationId: z.string().uuid().describe("The identifier of the Organization."),
+      organizationId: z.guid().describe("The identifier of the Organization."),
     },
     method: "get",
     pathTemplate: "/v2/organizations/{organizationId}/members",
@@ -706,7 +705,7 @@ The results may vary based on the access level of the user who calls the endpoin
     description: `This endpoint returns the list of pending invitations within the
 given Organization identified by the \`organizationId\` parameter.`,
     inputSchema: {
-      organizationId: z.string().uuid().describe("The identifier of the Organization."),
+      organizationId: z.guid().describe("The identifier of the Organization."),
     },
     method: "get",
     pathTemplate: "/v1/organizations/{organizationId}/invitations",
@@ -717,7 +716,7 @@ given Organization identified by the \`organizationId\` parameter.`,
     description: `This endpoint returns the list of pending invitations within the
 given Product identified by the \`productId\` parameter.`,
     inputSchema: {
-      productId: z.string().uuid().describe("The identifier of the Product."),
+      productId: z.guid().describe("The identifier of the Product."),
     },
     method: "get",
     pathTemplate: "/v1/products/{productId}/invitations",
@@ -750,7 +749,7 @@ given Product identified by the \`productId\` parameter.`,
             }).describe("Represents the value of a Predefined Variation."),
             name: z.string().min(0).max(255).nullable().optional().describe("The name of the Predefined Variation, shown on the Dashboard UI. If not set, the Value will be shown."),
             hint: z.string().min(0).max(1000).nullable().optional().describe("The name of the Predefined Variation, shown on the Dashboard UI. If not set, the Value will be shown."),
-            predefinedVariationId: z.string().uuid().nullable().optional().describe("The Predefined Variation's identifier to update. Omit the value if you want to add a new predefined variation."),
+            predefinedVariationId: z.guid().nullable().optional().describe("The Predefined Variation's identifier to update. Omit the value if you want to add a new predefined variation."),
           }).describe("A Predefined Variation.")
         ).describe("A collection of Predefined Variations."),
       }),
@@ -764,7 +763,7 @@ given Product identified by the \`productId\` parameter.`,
     description: `This endpoint returns the metadata of a Product 
 identified by the \`productId\`.`,
     inputSchema: {
-      productId: z.string().uuid().describe("The identifier of the Product."),
+      productId: z.guid().describe("The identifier of the Product."),
     },
     method: "get",
     pathTemplate: "/v1/products/{productId}",
@@ -774,7 +773,7 @@ identified by the \`productId\`.`,
     name: "update-product",
     description: "This endpoint updates a Product identified by the `productId` parameter.",
     inputSchema: {
-      productId: z.string().uuid().describe("The identifier of the Product."),
+      productId: z.guid().describe("The identifier of the Product."),
       requestBody: z.object({
         name: z.string().min(0).max(1000).nullable().describe("The name of the Product."),
         description: z.string().min(0).max(1000).nullable().describe("The description of the Product."),
@@ -789,7 +788,7 @@ identified by the \`productId\`.`,
     name: "delete-product",
     description: "This endpoint removes a Product identified by the `productId` parameter.",
     inputSchema: {
-      productId: z.string().uuid().describe("The identifier of the Product."),
+      productId: z.guid().describe("The identifier of the Product."),
     },
     method: "delete",
     pathTemplate: "/v1/products/{productId}",
@@ -800,7 +799,7 @@ identified by the \`productId\`.`,
     description: `This endpoint returns the list of Members that belongs 
 to the given Product, identified by the \`productId\` parameter.`,
     inputSchema: {
-      productId: z.string().uuid().describe("The identifier of the Product."),
+      productId: z.guid().describe("The identifier of the Product."),
     },
     method: "get",
     pathTemplate: "/v1/products/{productId}/members",
@@ -811,7 +810,7 @@ to the given Product, identified by the \`productId\` parameter.`,
     description: `This endpoint returns the preferences of a Product
 identified by the \`productId\`.`,
     inputSchema: {
-      productId: z.string().uuid().describe("The identifier of the Product."),
+      productId: z.guid().describe("The identifier of the Product."),
     },
     method: "get",
     pathTemplate: "/v1/products/{productId}/preferences",
@@ -821,19 +820,19 @@ identified by the \`productId\`.`,
     name: "update-product-preferences",
     description: "This endpoint updates the preferences of a Product identified by the `productId` parameter.",
     inputSchema: {
-      productId: z.string().uuid().describe("The identifier of the Product."),
+      productId: z.guid().describe("The identifier of the Product."),
       requestBody: z.object({
         reasonRequired: z.boolean().nullable().optional().describe("Indicates that a mandatory note is required for saving and publishing."),
         keyGenerationMode: z.enum(["camelCase", "lowerCase", "upperCase", "pascalCase", "kebabCase"]).nullable().optional().describe("Determines the Feature Flag key generation mode."),
         showVariationId: z.boolean().nullable().optional().describe("Indicates whether a variation ID's must be shown on the ConfigCat Dashboard."),
         mandatorySettingHint: z.boolean().nullable().optional().describe("Indicates whether Feature flags and Settings must have a hint."),
         reasonRequiredEnvironments: z.array(z.object({
-          environmentId: z.string().uuid().describe("Identifier of the Environment."),
+          environmentId: z.guid().describe("Identifier of the Environment."),
           reasonRequired: z.boolean().describe("Indicates that a mandatory note is required in this Environment for saving and publishing."),
         })).nullable().optional().describe("List of Environments where mandatory note must be set before saving and publishing."),
         approveRequired: z.boolean().nullable().optional().describe("Indicates that a mandatory approval is required before changes are applied."),
         approveRequiredEnvironments: z.array(z.object({
-          environmentId: z.string().uuid().describe("Identifier of the Environment."),
+          environmentId: z.guid().describe("Identifier of the Environment."),
           approveRequired: z.boolean().describe("Indicates that a mandatory approval is required in this Environment before changes are applied."),
         })).nullable().optional().describe("List of Environments where mandatory approval must be given before changes are applied."),
       }),
@@ -866,7 +865,7 @@ identified by the \`productId\`.`,
             stringValue: z.string().nullable().optional().describe("The served value in case of a text Setting."),
             intValue: z.number().int().nullable().optional().describe("The served value in case of a whole number Setting."),
             doubleValue: z.number().nullable().optional().describe("The served value in case of a decimal number Setting."),
-            predefinedVariationId: z.string().uuid().nullable().optional().describe("The served Variation's identifier."),
+            predefinedVariationId: z.guid().nullable().optional().describe("The served Variation's identifier."),
           }).describe("Represents the value of a Feature Flag or Setting."),
           targetingRules: z.array(z.object({
             conditions: z.array(z.object({
@@ -893,7 +892,7 @@ identified by the \`productId\`.`,
                 }).describe("The value that the user object's attribute is compared to."),
               }).describe("Describes a condition that is based on user attributes."),
               segmentCondition: z.object({
-                segmentId: z.string().uuid().describe("The segment's identifier."),
+                segmentId: z.guid().describe("The segment's identifier."),
                 comparator: z.enum(["isIn", "isNotIn"]).describe("The segment comparison operator used during the evaluation process."),
               }).nullable().optional().describe("Describes a condition that is based on a segment."),
               prerequisiteFlagCondition: z.object({
@@ -904,7 +903,7 @@ identified by the \`productId\`.`,
                   stringValue: z.string().nullable().optional().describe("The served value in case of a text Setting."),
                   intValue: z.number().int().nullable().optional().describe("The served value in case of a whole number Setting."),
                   doubleValue: z.number().nullable().optional().describe("The served value in case of a decimal number Setting."),
-                  predefinedVariationId: z.string().uuid().nullable().optional().describe("The served Variation's identifier."),
+                  predefinedVariationId: z.guid().nullable().optional().describe("The served Variation's identifier."),
                 }).describe("Represents the value of a Feature Flag or Setting."),
               }).nullable().optional().describe("Describes a condition that is based on a prerequisite flag."),
             })).nullable().optional().describe("The list of conditions that are combined with logical AND operators.\nIt can be one of the following:\n- User condition\n- Segment condition\n- Prerequisite flag condition"),
@@ -915,7 +914,7 @@ identified by the \`productId\`.`,
                 stringValue: z.string().nullable().optional().describe("The served value in case of a text Setting."),
                 intValue: z.number().int().nullable().optional().describe("The served value in case of a whole number Setting."),
                 doubleValue: z.number().nullable().optional().describe("The served value in case of a decimal number Setting."),
-                predefinedVariationId: z.string().uuid().nullable().optional().describe("The served Variation's identifier."),
+                predefinedVariationId: z.guid().nullable().optional().describe("The served Variation's identifier."),
               }).describe("Represents the value of a Feature Flag or Setting."),
             })).nullable().optional().describe("The percentage options from where the evaluation process will choose a value based on the flag's percentage evaluation attribute."),
             value: z.object({
@@ -923,12 +922,12 @@ identified by the \`productId\`.`,
               stringValue: z.string().nullable().optional().describe("The served value in case of a text Setting."),
               intValue: z.number().int().nullable().optional().describe("The served value in case of a whole number Setting."),
               doubleValue: z.number().nullable().optional().describe("The served value in case of a decimal number Setting."),
-              predefinedVariationId: z.string().uuid().nullable().optional().describe("The served Variation's identifier."),
+              predefinedVariationId: z.guid().nullable().optional().describe("The served Variation's identifier."),
             }).nullable().optional().describe("Represents the value of a Feature Flag or Setting."),
           })).nullable().optional().describe("The targeting rules of the Feature Flag or Setting."),
           percentageEvaluationAttribute: z.string().max(1000).nullable().optional().describe("The user attribute used for percentage evaluation. If not set, it defaults to the `Identifier` user object attribute."),
           settingId: z.number().int().describe("The identifier of the feature flag or setting."),
-          latestVersionId: z.string().uuid().nullable().optional().describe("The version identifier of the last change made to the Feature Flag or Setting in the Environment. It can be used to make sure concurrent updates are not overwriting each other. If provided and the version identifier does not match the current version, the update will be rejected with a 409 Conflict response. The latest version id can be acquired from the `LastVersionId` property of the response models."),
+          latestVersionId: z.guid().nullable().optional().describe("The version identifier of the last change made to the Feature Flag or Setting in the Environment. It can be used to make sure concurrent updates are not overwriting each other. If provided and the version identifier does not match the current version, the update will be rejected with a 409 Conflict response. The latest version id can be acquired from the `LastVersionId` property of the response models."),
         })).describe("The setting values to update on the Change Request."),
         forced: z.boolean().describe("When true, skips conflict (LatestVersionId) checking."),
       }),
@@ -942,7 +941,7 @@ identified by the \`productId\`.`,
     description: `This endpoint returns the metadata of a Segment
 identified by the \`segmentId\`.`,
     inputSchema: {
-      segmentId: z.string().uuid().describe("The identifier of the Segment."),
+      segmentId: z.guid().describe("The identifier of the Segment."),
     },
     method: "get",
     pathTemplate: "/v1/segments/{segmentId}",
@@ -952,7 +951,7 @@ identified by the \`segmentId\`.`,
     name: "update-segment",
     description: "This endpoint updates a Segment identified by the `segmentId` parameter.",
     inputSchema: {
-      segmentId: z.string().uuid().describe("The identifier of the Segment."),
+      segmentId: z.guid().describe("The identifier of the Segment."),
       requestBody: z.object({
         name: z.string().min(0).max(255).nullable().optional().describe("Name of the Segment."),
         description: z.string().min(0).max(1000).nullable().optional().describe("Description of the Segment."),
@@ -975,7 +974,7 @@ identified by the \`segmentId\`.`,
     name: "delete-segment",
     description: "This endpoint removes a Segment identified by the `segmentId` parameter.",
     inputSchema: {
-      segmentId: z.string().uuid().describe("The identifier of the Segment."),
+      segmentId: z.guid().describe("The identifier of the Segment."),
     },
     method: "delete",
     pathTemplate: "/v1/segments/{segmentId}",
@@ -1096,7 +1095,7 @@ So we get a response like this:
         op: z.enum(["unknown", "add", "remove", "replace", "move", "copy", "test"]).describe("The operation type."),
         path: z.string().min(1).describe("The source path."),
         from: z.string().nullable().describe("The target path."),
-        value: z.any().describe("The discrete value."),
+        value: z.any().optional().describe("The discrete value."),
       })),
     },
     method: "patch",
@@ -1128,7 +1127,7 @@ Targeting and Percentage Rules configuration of the actual Feature Flag or Setti
 in an **ordered** collection, which means the order of the returned rules is matching to the
 evaluation order. You can read more about these rules [here](https://configcat.com/docs/targeting/targeting-overview).`,
     inputSchema: {
-      environmentId: z.string().uuid().describe("The identifier of the Environment."),
+      environmentId: z.guid().describe("The identifier of the Environment."),
       settingId: z.number().int().describe("The id of the Setting."),
     },
     method: "get",
@@ -1182,7 +1181,7 @@ The \`rolloutRules\` property describes two types of rules:
 - **Targeting rules**: When you want to add or update a targeting rule, the \`comparator\`, \`comparisonAttribute\`, and \`comparisonValue\` members are required.
 - **Segment rules**: When you want to add add or update a segment rule, the \`segmentId\` which identifies the desired segment and the \`segmentComparator\` members are required.`,
     inputSchema: {
-      environmentId: z.string().uuid().describe("The identifier of the Environment."),
+      environmentId: z.guid().describe("The identifier of the Environment."),
       settingId: z.number().int().describe("The id of the Setting."),
       reason: z.string().optional().describe("The reason note for the Audit Log if the Product's \"Config changes require a reason\" preference is turned on."),
       requestBody: z.object({
@@ -1198,7 +1197,7 @@ The \`rolloutRules\` property describes two types of rules:
           comparisonValue: z.string().nullable().describe("The value to compare against."),
           value: z.union([z.boolean(), z.string(), z.number()]).describe("The value to serve when the comparison matches. It must respect the setting type. In some generated clients for strictly typed languages you may use double/float properties to handle integer values."),
           segmentComparator: z.enum(["isIn", "isNotIn"]).nullable().describe("The segment comparison operator used during the evaluation process."),
-          segmentId: z.string().uuid().nullable().describe("The segment to compare against."),
+          segmentId: z.guid().nullable().describe("The segment to compare against."),
         })).describe("The targeting rule collection."),
         rolloutPercentageItems: z.array(z.object({
           percentage: z.number().int().describe("The percentage value for the rule."),
@@ -1273,7 +1272,7 @@ The \`rolloutRules\` property describes two types of rules:
 - **Targeting rules**: When you want to add or update a targeting rule, the \`comparator\`, \`comparisonAttribute\`, and \`comparisonValue\` members are required.
 - **Segment rules**: When you want to add add or update a segment rule, the \`segmentId\` which identifies the desired segment and the \`segmentComparator\` members are required.`,
     inputSchema: {
-      environmentId: z.string().uuid().describe("The identifier of the Environment."),
+      environmentId: z.guid().describe("The identifier of the Environment."),
       settingId: z.number().int().describe("The identifier of the Setting."),
       reason: z.string().optional().describe("The reason note for the Audit Log if the Product's \"Config changes require a reason\" preference is turned on."),
       requestBody: z.array(z.object({
@@ -1303,7 +1302,7 @@ evaluation order. You can read more about these rules [here](https://configcat.c
 
 The \`percentageEvaluationAttribute\` represents the custom [User Object](https://configcat.com/docs/targeting/user-object/) attribute that must be used for [percentage evaluation](https://configcat.com/docs/targeting/percentage-options/) of the Feature Flag or Setting.`,
     inputSchema: {
-      environmentId: z.string().uuid().describe("The identifier of the Environment."),
+      environmentId: z.guid().describe("The identifier of the Environment."),
       settingId: z.number().int().describe("The id of the Setting."),
     },
     method: "get",
@@ -1366,18 +1365,18 @@ So we get a response like this:
 }
 \`\`\``,
     inputSchema: {
-      environmentId: z.string().uuid().describe("The identifier of the Environment."),
+      environmentId: z.guid().describe("The identifier of the Environment."),
       settingId: z.number().int().describe("The id of the Setting."),
       reason: z.string().optional().describe("The reason note for the Audit Log if the Product's \"Config changes require a reason\" preference is turned on."),
       bypassApproval: z.boolean().optional().describe("Whether to bypass the approval process and directly apply the change. This is only applicable for users with bypass approval permission."),
-      latestVersionId: z.string().uuid().optional().describe("Optional. The version identifier of the last change made to the Feature Flag or Setting in the Environment. It can be used to make sure concurrent updates are not overwriting each other. If provided and the version identifier does not match the current version, the update will be rejected with a 409 Conflict response. The latest version id can be acquired from the `LastVersionId` property of the response models."),
+      latestVersionId: z.guid().optional().describe("Optional. The version identifier of the last change made to the Feature Flag or Setting in the Environment. It can be used to make sure concurrent updates are not overwriting each other. If provided and the version identifier does not match the current version, the update will be rejected with a 409 Conflict response. The latest version id can be acquired from the `LastVersionId` property of the response models."),
       requestBody: z.object({
         defaultValue: z.object({
           boolValue: z.boolean().nullable().optional().describe("The served value in case of a boolean Feature Flag."),
           stringValue: z.string().nullable().optional().describe("The served value in case of a text Setting."),
           intValue: z.number().int().nullable().optional().describe("The served value in case of a whole number Setting."),
           doubleValue: z.number().nullable().optional().describe("The served value in case of a decimal number Setting."),
-          predefinedVariationId: z.string().uuid().nullable().optional().describe("The served Variation's identifier."),
+          predefinedVariationId: z.guid().nullable().optional().describe("The served Variation's identifier."),
         }).describe("Represents the value of a Feature Flag or Setting."),
         targetingRules: z.array(z.object({
           conditions: z.array(z.object({
@@ -1394,7 +1393,7 @@ So we get a response like this:
               }).describe("The value that the user object's attribute is compared to."),
             }).nullable().optional().describe("Describes a condition that is based on user attributes."),
             segmentCondition: z.object({
-              segmentId: z.string().uuid().describe("The segment's identifier."),
+              segmentId: z.guid().describe("The segment's identifier."),
               comparator: z.enum(["isIn", "isNotIn"]).describe("The segment comparison operator used during the evaluation process."),
             }).nullable().optional().describe("Describes a condition that is based on a segment."),
             prerequisiteFlagCondition: z.object({
@@ -1405,7 +1404,7 @@ So we get a response like this:
                 stringValue: z.string().nullable().optional().describe("The served value in case of a text Setting."),
                 intValue: z.number().int().nullable().optional().describe("The served value in case of a whole number Setting."),
                 doubleValue: z.number().nullable().optional().describe("The served value in case of a decimal number Setting."),
-                predefinedVariationId: z.string().uuid().nullable().optional().describe("The served Variation's identifier."),
+                predefinedVariationId: z.guid().nullable().optional().describe("The served Variation's identifier."),
               }).describe("Represents the value of a Feature Flag or Setting."),
             }).nullable().optional().describe("Describes a condition that is based on a prerequisite flag."),
           })).nullable().optional().describe("The list of conditions that are combined with logical AND operators.\nIt can be one of the following:\n- User condition\n- Segment condition\n- Prerequisite flag condition"),
@@ -1416,7 +1415,7 @@ So we get a response like this:
               stringValue: z.string().nullable().optional().describe("The served value in case of a text Setting."),
               intValue: z.number().int().nullable().optional().describe("The served value in case of a whole number Setting."),
               doubleValue: z.number().nullable().optional().describe("The served value in case of a decimal number Setting."),
-              predefinedVariationId: z.string().uuid().nullable().optional().describe("The served Variation's identifier."),
+              predefinedVariationId: z.guid().nullable().optional().describe("The served Variation's identifier."),
             }).describe("Represents the value of a Feature Flag or Setting."),
           })).nullable().optional().describe("The percentage options from where the evaluation process will choose a value based on the flag's percentage evaluation attribute."),
           value: z.object({
@@ -1424,7 +1423,7 @@ So we get a response like this:
             stringValue: z.string().nullable().optional().describe("The served value in case of a text Setting."),
             intValue: z.number().int().nullable().optional().describe("The served value in case of a whole number Setting."),
             doubleValue: z.number().nullable().optional().describe("The served value in case of a decimal number Setting."),
-            predefinedVariationId: z.string().uuid().nullable().optional().describe("The served Variation's identifier."),
+            predefinedVariationId: z.guid().nullable().optional().describe("The served Variation's identifier."),
           }).nullable().optional().describe("Represents the value of a Feature Flag or Setting."),
         })).nullable().optional().describe("The targeting rules of the Feature Flag or Setting."),
         percentageEvaluationAttribute: z.string().max(1000).nullable().optional().describe("The user attribute used for percentage evaluation. If not set, it defaults to the `Identifier` user object attribute."),
@@ -1512,11 +1511,11 @@ So we get a response like this:
 }
 \`\`\``,
     inputSchema: {
-      environmentId: z.string().uuid().describe("The identifier of the Environment."),
+      environmentId: z.guid().describe("The identifier of the Environment."),
       settingId: z.number().int().describe("The id of the Setting."),
       reason: z.string().optional().describe("The reason note for the Audit Log if the Product's \"Config changes require a reason\" preference is turned on."),
       bypassApproval: z.boolean().optional().describe("Whether to bypass the approval process and directly apply the change. This is only applicable for users with bypass approval permission."),
-      latestVersionId: z.string().uuid().optional().describe("Optional. The version identifier of the last change made to the Feature Flag or Setting in the Environment. It can be used to make sure concurrent updates are not overwriting each other. If provided and the version identifier does not match the current version, the update will be rejected with a 409 Conflict response. The latest version id can be acquired from the `LastVersionId` property of the response models."),
+      latestVersionId: z.guid().optional().describe("Optional. The version identifier of the last change made to the Feature Flag or Setting in the Environment. It can be used to make sure concurrent updates are not overwriting each other. If provided and the version identifier does not match the current version, the update will be rejected with a 409 Conflict response. The latest version id can be acquired from the `LastVersionId` property of the response models."),
       requestBody: z.array(z.object({
         op: z.enum(["unknown", "add", "remove", "replace", "move", "copy", "test"]).describe("The operation type."),
         path: z.string().min(1).describe("The source path."),
@@ -1542,8 +1541,8 @@ Targeting and Percentage Rules configuration of the actual Feature Flag or Setti
 in an **ordered** collection, which means the order of the returned rules is matching to the
 evaluation order. You can read more about these rules [here](https://configcat.com/docs/targeting/targeting-overview/).`,
     inputSchema: {
-      configId: z.string().uuid().describe("The identifier of the Config."),
-      environmentId: z.string().uuid().describe("The identifier of the Environment."),
+      configId: z.guid().describe("The identifier of the Config."),
+      environmentId: z.guid().describe("The identifier of the Environment."),
     },
     method: "get",
     pathTemplate: "/v1/configs/{configId}/environments/{environmentId}/values",
@@ -1615,8 +1614,8 @@ The \`rolloutRules\` property describes two types of rules:
 - **Targeting rules**: When you want to add or update a targeting rule, the \`comparator\`, \`comparisonAttribute\`, and \`comparisonValue\` members are required.
 - **Segment rules**: When you want to add add or update a segment rule, the \`segmentId\` which identifies the desired segment and the \`segmentComparator\` members are required.`,
     inputSchema: {
-      configId: z.string().uuid().describe("The identifier of the Config."),
-      environmentId: z.string().uuid().describe("The identifier of the Environment."),
+      configId: z.guid().describe("The identifier of the Config."),
+      environmentId: z.guid().describe("The identifier of the Environment."),
       reason: z.string().optional().describe("The reason note for the Audit Log if the Product's \"Config changes require a reason\" preference is turned on."),
       requestBody: z.object({
         settingValues: z.array(z.object({
@@ -1626,7 +1625,7 @@ The \`rolloutRules\` property describes two types of rules:
             comparisonValue: z.string().nullable().optional().describe("The value to compare against."),
             value: z.union([z.boolean(), z.string(), z.number()]).describe("The value to serve when the comparison matches. It must respect the setting type. In some generated clients for strictly typed languages you may use double/float properties to handle integer values."),
             segmentComparator: z.enum(["isIn", "isNotIn"]).nullable().optional().describe("The segment comparison operator used during the evaluation process."),
-            segmentId: z.string().uuid().nullable().optional().describe("The segment to compare against."),
+            segmentId: z.guid().nullable().optional().describe("The segment to compare against."),
           })).optional().describe("The targeting rule collection."),
           rolloutPercentageItems: z.array(z.object({
             percentage: z.number().int().describe("The percentage value for the rule."),
@@ -1657,8 +1656,8 @@ evaluation order. You can read more about these rules [here](https://configcat.c
 
 The \`percentageEvaluationAttribute\` represents the custom [User Object](https://configcat.com/docs/targeting/user-object/) attribute that must be used for [percentage evaluation](https://configcat.com/docs/targeting/percentage-options/) of the Feature Flag or Setting.`,
     inputSchema: {
-      configId: z.string().uuid().describe("The identifier of the Config."),
-      environmentId: z.string().uuid().describe("The identifier of the Environment."),
+      configId: z.guid().describe("The identifier of the Config."),
+      environmentId: z.guid().describe("The identifier of the Environment."),
     },
     method: "get",
     pathTemplate: "/v2/configs/{configId}/environments/{environmentId}/values",
@@ -1738,11 +1737,11 @@ So we get a response like this:
 }
 \`\`\``,
     inputSchema: {
-      configId: z.string().uuid().describe("The identifier of the Config."),
-      environmentId: z.string().uuid().describe("The identifier of the Environment."),
+      configId: z.guid().describe("The identifier of the Config."),
+      environmentId: z.guid().describe("The identifier of the Environment."),
       reason: z.string().optional().describe("The reason note for the Audit Log if the Product's \"Config changes require a reason\" preference is turned on."),
       bypassApproval: z.boolean().optional().describe("Whether to bypass the approval process and directly apply the change. This is only applicable for users with bypass approval permission."),
-      latestVersionId: z.string().uuid().optional().describe("Optional. The version identifier of the last change made to the Feature Flag or Setting in the Environment. It can be used to make sure concurrent updates are not overwriting each other. If provided and the version identifier does not match the current version, the update will be rejected with a 409 Conflict response. The latest version id can be acquired from the `LastVersionId` property of the response models."),
+      latestVersionId: z.guid().optional().describe("Optional. The version identifier of the last change made to the Feature Flag or Setting in the Environment. It can be used to make sure concurrent updates are not overwriting each other. If provided and the version identifier does not match the current version, the update will be rejected with a 409 Conflict response. The latest version id can be acquired from the `LastVersionId` property of the response models."),
       requestBody: z.object({
         updateFormulas: z.array(z.object({
           defaultValue: z.object({
@@ -1750,7 +1749,7 @@ So we get a response like this:
             stringValue: z.string().nullable().optional().describe("The served value in case of a text Setting."),
             intValue: z.number().int().nullable().optional().describe("The served value in case of a whole number Setting."),
             doubleValue: z.number().nullable().optional().describe("The served value in case of a decimal number Setting."),
-            predefinedVariationId: z.string().uuid().nullable().optional().describe("The served Variation's identifier."),
+            predefinedVariationId: z.guid().nullable().optional().describe("The served Variation's identifier."),
           }).describe("Represents the value of a Feature Flag or Setting."),
           targetingRules: z.array(z.object({
             conditions: z.array(z.object({
@@ -1767,7 +1766,7 @@ So we get a response like this:
                 }).describe("The value that the user object's attribute is compared to."),
               }).nullable().optional().describe("Describes a condition that is based on user attributes."),
               segmentCondition: z.object({
-                segmentId: z.string().uuid().describe("The segment's identifier."),
+                segmentId: z.guid().describe("The segment's identifier."),
                 comparator: z.enum(["isIn", "isNotIn"]).describe("The segment comparison operator used during the evaluation process."),
               }).nullable().optional().describe("Describes a condition that is based on a segment."),
               prerequisiteFlagCondition: z.object({
@@ -1778,7 +1777,7 @@ So we get a response like this:
                   stringValue: z.string().nullable().optional().describe("The served value in case of a text Setting."),
                   intValue: z.number().int().nullable().optional().describe("The served value in case of a whole number Setting."),
                   doubleValue: z.number().nullable().optional().describe("The served value in case of a decimal number Setting."),
-                  predefinedVariationId: z.string().uuid().nullable().optional().describe("The served Variation's identifier."),
+                  predefinedVariationId: z.guid().nullable().optional().describe("The served Variation's identifier."),
                 }).describe("Represents the value of a Feature Flag or Setting."),
               }).nullable().optional().describe("Describes a condition that is based on a prerequisite flag."),
             })).nullable().optional().describe("The list of conditions that are combined with logical AND operators.\nIt can be one of the following:\n- User condition\n- Segment condition\n- Prerequisite flag condition"),
@@ -1789,7 +1788,7 @@ So we get a response like this:
                 stringValue: z.string().nullable().optional().describe("The served value in case of a text Setting."),
                 intValue: z.number().int().nullable().optional().describe("The served value in case of a whole number Setting."),
                 doubleValue: z.number().nullable().optional().describe("The served value in case of a decimal number Setting."),
-                predefinedVariationId: z.string().uuid().nullable().optional().describe("The served Variation's identifier."),
+                predefinedVariationId: z.guid().nullable().optional().describe("The served Variation's identifier."),
               }).describe("Represents the value of a Feature Flag or Setting."),
             })).nullable().optional().describe("The percentage options from where the evaluation process will choose a value based on the flag's percentage evaluation attribute."),
             value: z.object({
@@ -1797,7 +1796,7 @@ So we get a response like this:
               stringValue: z.string().nullable().optional().describe("The served value in case of a text Setting."),
               intValue: z.number().int().nullable().optional().describe("The served value in case of a whole number Setting."),
               doubleValue: z.number().nullable().optional().describe("The served value in case of a decimal number Setting."),
-              predefinedVariationId: z.string().uuid().nullable().optional().describe("The served Variation's identifier."),
+              predefinedVariationId: z.guid().nullable().optional().describe("The served Variation's identifier."),
             }).nullable().optional().describe("Represents the value of a Feature Flag or Setting."),
           })).nullable().optional().describe("The targeting rules of the Feature Flag or Setting."),
           percentageEvaluationAttribute: z.string().max(1000).nullable().optional().describe("The user attribute used for percentage evaluation. If not set, it defaults to the `Identifier` user object attribute."),
@@ -1848,8 +1847,8 @@ identified by the \`tagId\`.`,
     name: "get-organization-usage-and-quota",
     description: "This endpoint returns the current usage and quota information for an Organization. You can optionally filter the result by Product using the `productId` query parameter. The response includes monthly aggregate values, detailed request statistics, and quota limits used to monitor consumption and over-limit conditions.",
     inputSchema: {
-      "organizationId": z.string().uuid().describe("The identifier of the Organization."),
-      "productId": z.string().uuid().describe("The identifier of the Product to filter statistics for.").optional(),
+      "organizationId": z.guid().describe("The identifier of the Organization."),
+      "productId": z.guid().describe("The identifier of the Product to filter statistics for.").optional(),
     },
     method: "get",
     pathTemplate: "/v1/organizations/{organizationId}/usage-and-quota",
@@ -2035,12 +2034,12 @@ Signing keys are used for ensuring the Webhook requests you receive are actually
     name: "create-change-request",
     description: "Creates a new Change Request for the specified Config and Environment.",
     inputSchema: {
-      configId: z.string().uuid().describe("The identifier of the Config."),
-      environmentId: z.string().uuid().describe("The identifier of the Environment."),
+      configId: z.guid().describe("The identifier of the Config."),
+      environmentId: z.guid().describe("The identifier of the Environment."),
       requestBody: z.object({
         title: z.string().max(255).describe("The title of the Change Request."),
         reason: z.string().max(1000).nullable().optional().describe("The optional notes describing the purpose of the Change Request. This will appear in the Audit Log (in the Notes section when you expand the corresponding entry) upon applying the change request."),
-        applyAt: z.string().datetime().nullable().optional().describe("The optional UTC date and time when the scheduled Change Request should be applied automatically."),
+        applyAt: z.iso.datetime().nullable().optional().describe("The optional UTC date and time when the scheduled Change Request should be applied automatically."),
         bypassApproval: z.boolean().optional().describe("When true, bypasses required approval checks for scheduled changes."),
         sendNotificationsToApprovers: z.boolean().optional().describe("When true, email notifications are sent to team members with approval permission about this Change Request."),
         proposedChanges: z.array(z.object({
@@ -2050,7 +2049,7 @@ Signing keys are used for ensuring the Webhook requests you receive are actually
               stringValue: z.string().nullable().optional().describe("The served value in case of a text Setting."),
               intValue: z.number().nullable().optional().describe("The served value in case of a whole number Setting."),
               doubleValue: z.number().nullable().optional().describe("The served value in case of a decimal number Setting."),
-              predefinedVariationId: z.string().uuid().nullable().optional().describe("The served Variation's identifier."),
+              predefinedVariationId: z.guid().nullable().optional().describe("The served Variation's identifier."),
             }).describe("Represents the value of a Feature Flag or Setting."),
             targetingRules: z.array(z.object({
               conditions: z.array(z.object({
@@ -2067,7 +2066,7 @@ Signing keys are used for ensuring the Webhook requests you receive are actually
                   }).describe("The value that the user object's attribute is compared to."),
                 }).nullable().optional().describe("Describes a condition that is based on user attributes."),
                 segmentCondition: z.object({
-                  segmentId: z.string().uuid().describe("The segment's identifier."),
+                  segmentId: z.guid().describe("The segment's identifier."),
                   comparator: z.enum(["isIn", "isNotIn"]).describe("The segment comparison operator used during the evaluation process."),
                 }).nullable().optional().describe("Describes a condition that is based on a segment."),
                 prerequisiteFlagCondition: z.object({
@@ -2078,7 +2077,7 @@ Signing keys are used for ensuring the Webhook requests you receive are actually
                     stringValue: z.string().nullable().optional().describe("The served value in case of a text Setting."),
                     intValue: z.number().int().nullable().optional().describe("The served value in case of a whole number Setting."),
                     doubleValue: z.number().nullable().optional().describe("The served value in case of a decimal number Setting."),
-                    predefinedVariationId: z.string().uuid().nullable().optional().describe("The served Variation's identifier."),
+                    predefinedVariationId: z.guid().nullable().optional().describe("The served Variation's identifier."),
                   }).describe("Represents the value of a Feature Flag or Setting."),
                 }).nullable().optional().describe("Describes a condition that is based on a prerequisite flag."),
               })).nullable().optional().describe("The list of conditions that are combined with logical AND operators.\nIt can be one of the following:\n- User condition\n- Segment condition\n- Prerequisite flag condition"),
@@ -2089,7 +2088,7 @@ Signing keys are used for ensuring the Webhook requests you receive are actually
                   stringValue: z.string().nullable().optional().describe("The served value in case of a text Setting."),
                   intValue: z.number().int().nullable().optional().describe("The served value in case of a whole number Setting."),
                   doubleValue: z.number().nullable().optional().describe("The served value in case of a decimal number Setting."),
-                  predefinedVariationId: z.string().uuid().nullable().optional().describe("The served Variation's identifier."),
+                  predefinedVariationId: z.guid().nullable().optional().describe("The served Variation's identifier."),
                 }).describe("Represents the value of a Feature Flag or Setting."),
               })).nullable().optional().describe("The percentage options from where the evaluation process will choose a value based on the flag's percentage evaluation attribute."),
               value: z.object({
@@ -2097,12 +2096,12 @@ Signing keys are used for ensuring the Webhook requests you receive are actually
                 stringValue: z.string().nullable().optional().describe("The served value in case of a text Setting."),
                 intValue: z.number().int().nullable().optional().describe("The served value in case of a whole number Setting."),
                 doubleValue: z.number().nullable().optional().describe("The served value in case of a decimal number Setting."),
-                predefinedVariationId: z.string().uuid().nullable().optional().describe("The served Variation's identifier."),
+                predefinedVariationId: z.guid().nullable().optional().describe("The served Variation's identifier."),
               }).nullable().optional().describe("Represents the value of a Feature Flag or Setting."),
             })).nullable().optional().describe("The targeting rules of the Feature Flag or Setting."),
             percentageEvaluationAttribute: z.string().max(1000).nullable().optional().describe("The user attribute used for percentage evaluation. If not set, it defaults to the `Identifier` user object attribute."),
             settingId: z.number().int().describe("The identifier of the feature flag or setting."),
-            latestVersionId: z.string().uuid().nullable().optional().describe("The version identifier of the last change made to the Feature Flag or Setting in the Environment. It can be used to make sure concurrent updates are not overwriting each other. If provided and the version identifier does not match the current version, the update will be rejected with a 409 Conflict response. The latest version id can be acquired from the `LastVersionId` property of the response models."),
+            latestVersionId: z.guid().nullable().optional().describe("The version identifier of the last change made to the Feature Flag or Setting in the Environment. It can be used to make sure concurrent updates are not overwriting each other. If provided and the version identifier does not match the current version, the update will be rejected with a 409 Conflict response. The latest version id can be acquired from the `LastVersionId` property of the response models."),
           }).describe("The list of models describing the proposed changes to the Settings included in the new Change Request."),
         })).describe("The list of models describing the proposed changes to the Settings included in the new Change Request."),
       }),
@@ -2116,7 +2115,7 @@ Signing keys are used for ensuring the Webhook requests you receive are actually
     description: `This endpoint creates a new Product in a specified Organization 
 identified by the \`organizationId\` parameter, which can be obtained from the [List Organizations](#operation/list-organizations) endpoint.`,
     inputSchema: {
-      organizationId: z.string().uuid().describe("The identifier of the Organization."),
+      organizationId: z.guid().describe("The identifier of the Organization."),
       requestBody: z.object({
         name: z.string().min(1).max(1000).describe("The name of the Product."),
         description: z.string().min(0).max(1000).nullable().optional().describe("The description of the Product."),
@@ -2132,8 +2131,8 @@ identified by the \`organizationId\` parameter, which can be obtained from the [
     description: `This endpoint creates a new Webhook in a specified Product
 identified by the \`productId\` parameter, which can be obtained from the [List Products](#operation/list-products) endpoint.`,
     inputSchema: {
-      configId: z.string().uuid().describe("The identifier of the Config."),
-      environmentId: z.string().uuid().describe("The identifier of the Environment."),
+      configId: z.guid().describe("The identifier of the Config."),
+      environmentId: z.guid().describe("The identifier of the Environment."),
       requestBody: z.object({
         url: z.string().min(7).max(1000).describe("The URL of the Webhook."),
         content: z.string().min(0).max(15000).nullable().optional().describe("The HTTP body content."),
@@ -2153,7 +2152,7 @@ identified by the \`productId\` parameter, which can be obtained from the [List 
     name: "invite-member",
     description: "This endpoint invites a Member into the given Product identified by the `productId` parameter.",
     inputSchema: {
-      productId: z.string().uuid().describe("The identifier of the Product."),
+      productId: z.guid().describe("The identifier of the Product."),
       requestBody: z.object({
         emails: z.array(z.string()).describe("List of email addresses to invite."),
         permissionGroupId: z.number().int().describe("Identifier of the Permission Group to where the invited users should be added."),
@@ -2186,7 +2185,7 @@ identified by the \`productId\` parameter, which can be obtained from the [List 
             stringValue: z.string().nullable().optional().describe("The served value in case of a text Setting."),
             intValue: z.number().nullable().optional().describe("The served value in case of a whole number Setting."),
             doubleValue: z.number().nullable().optional().describe("The served value in case of a decimal number Setting."),
-            predefinedVariationId: z.string().uuid().nullable().optional().describe("The served Variation's identifier."),
+            predefinedVariationId: z.guid().nullable().optional().describe("The served Variation's identifier."),
           }).describe("Represents the value of a Feature Flag or Setting."),
           targetingRules: z.array(z.object({
             conditions: z.array(z.object({
@@ -2203,7 +2202,7 @@ identified by the \`productId\` parameter, which can be obtained from the [List 
                 }).describe("The value that the user object's attribute is compared to."),
               }).nullable().optional().describe("Describes a condition that is based on user attributes."),
               segmentCondition: z.object({
-                segmentId: z.string().uuid().describe("The segment's identifier."),
+                segmentId: z.guid().describe("The segment's identifier."),
                 comparator: z.enum(["isIn", "isNotIn"]).describe("The segment comparison operator used during the evaluation process."),
               }).nullable().optional().describe("Describes a condition that is based on a segment."),
               prerequisiteFlagCondition: z.object({
@@ -2214,7 +2213,7 @@ identified by the \`productId\` parameter, which can be obtained from the [List 
                   stringValue: z.string().nullable().optional().describe("The served value in case of a text Setting."),
                   intValue: z.number().int().nullable().optional().describe("The served value in case of a whole number Setting."),
                   doubleValue: z.number().nullable().optional().describe("The served value in case of a decimal number Setting."),
-                  predefinedVariationId: z.string().uuid().nullable().optional().describe("The served Variation's identifier."),
+                  predefinedVariationId: z.guid().nullable().optional().describe("The served Variation's identifier."),
                 }).describe("Represents the value of a Feature Flag or Setting."),
               }).nullable().optional().describe("Describes a condition that is based on a prerequisite flag."),
             })).nullable().optional().describe("The list of conditions that are combined with logical AND operators.\nIt can be one of the following:\n- User condition\n- Segment condition\n- Prerequisite flag condition"),
@@ -2225,7 +2224,7 @@ identified by the \`productId\` parameter, which can be obtained from the [List 
                 stringValue: z.string().nullable().optional().describe("The served value in case of a text Setting."),
                 intValue: z.number().int().nullable().optional().describe("The served value in case of a whole number Setting."),
                 doubleValue: z.number().nullable().optional().describe("The served value in case of a decimal number Setting."),
-                predefinedVariationId: z.string().uuid().nullable().optional().describe("The served Variation's identifier."),
+                predefinedVariationId: z.guid().nullable().optional().describe("The served Variation's identifier."),
               }).describe("Represents the value of a Feature Flag or Setting."),
             })).nullable().optional().describe("The percentage options from where the evaluation process will choose a value based on the flag's percentage evaluation attribute."),
             value: z.object({
@@ -2233,12 +2232,12 @@ identified by the \`productId\` parameter, which can be obtained from the [List 
               stringValue: z.string().nullable().optional().describe("The served value in case of a text Setting."),
               intValue: z.number().int().nullable().optional().describe("The served value in case of a whole number Setting."),
               doubleValue: z.number().nullable().optional().describe("The served value in case of a decimal number Setting."),
-              predefinedVariationId: z.string().uuid().nullable().optional().describe("The served Variation's identifier."),
+              predefinedVariationId: z.guid().nullable().optional().describe("The served Variation's identifier."),
             }).nullable().optional().describe("Represents the value of a Feature Flag or Setting."),
           })).nullable().optional().describe("The targeting rules of the Feature Flag or Setting."),
           percentageEvaluationAttribute: z.string().max(1000).nullable().optional().describe("The user attribute used for percentage evaluation. If not set, it defaults to the `Identifier` user object attribute."),
           settingId: z.number().int().describe("The identifier of the feature flag or setting."),
-          latestVersionId: z.string().uuid().nullable().optional().describe("The version identifier of the last change made to the Feature Flag or Setting in the Environment. It can be used to make sure concurrent updates are not overwriting each other. If provided and the version identifier does not match the current version, the update will be rejected with a 409 Conflict response. The latest version id can be acquired from the `LastVersionId` property of the response models."),
+          latestVersionId: z.guid().nullable().optional().describe("The version identifier of the last change made to the Feature Flag or Setting in the Environment. It can be used to make sure concurrent updates are not overwriting each other. If provided and the version identifier does not match the current version, the update will be rejected with a 409 Conflict response. The latest version id can be acquired from the `LastVersionId` property of the response models."),
         }),
       }),
     },
@@ -2252,7 +2251,7 @@ identified by the \`productId\` parameter, which can be obtained from the [List 
 This endpoint can also be used to move a Member between Permission Groups within a Product.
 Only a single Permission Group can be set per Product.`,
     inputSchema: {
-      organizationId: z.string().uuid().describe("The identifier of the Organization."),
+      organizationId: z.guid().describe("The identifier of the Organization."),
       userId: z.string().describe("The identifier of the Member."),
       requestBody: z.object({
         permissionGroupIds: z.array(z.number().int()).nullable().optional().describe("List of Permission Group identifiers to where the Member should be added."),
@@ -2270,7 +2269,7 @@ Only a single Permission Group can be set per Product.`,
     description: `This endpoint removes a Member identified by the \`userId\` from the 
 given Organization identified by the \`organizationId\` parameter.`,
     inputSchema: {
-      organizationId: z.string().uuid().describe("The identifier of the Organization."),
+      organizationId: z.guid().describe("The identifier of the Organization."),
       userId: z.string().describe("The identifier of the Member."),
     },
     method: "delete",
@@ -2304,7 +2303,7 @@ given Organization identified by the \`organizationId\` parameter.`,
     name: "delete-invitation",
     description: "This endpoint removes an Invitation identified by the `invitationId` parameter.",
     inputSchema: {
-      invitationId: z.string().uuid().describe("The identifier of the Invitation."),
+      invitationId: z.guid().describe("The identifier of the Invitation."),
     },
     method: "delete",
     pathTemplate: "/v1/invitations/{invitationId}",
@@ -2315,7 +2314,7 @@ given Organization identified by the \`organizationId\` parameter.`,
     description: `This endpoint removes a Member identified by the \`userId\` from the 
 given Product identified by the \`productId\` parameter.`,
     inputSchema: {
-      productId: z.string().uuid().describe("The identifier of the Product."),
+      productId: z.guid().describe("The identifier of the Product."),
       userId: z.string().describe("The identifier of the Member."),
     },
     method: "delete",
@@ -2350,7 +2349,7 @@ export function registerConfigCatAPITools(
       toolName,
       {
         description: toolDefinition.description,
-        inputSchema: toMcpInputSchema(z.object(toolDefinition.inputSchema)),
+        inputSchema: z.object(toolDefinition.inputSchema),
       },
       async (toolArgs, ctx): Promise<CallToolResult> => {
         return await executeApiTool(http, toolName, toolDefinition, toolArgs, ctx.http?.authInfo?.token);
@@ -2383,7 +2382,7 @@ async function executeApiTool(
       validatedArgs = zodSchema.parse(argsToParse);
     } catch (error: unknown) {
       if (error instanceof ZodError) {
-        const validationErrorMessage = `Invalid arguments for tool '${toolName}': ${error.errors.map(e => `${e.path.join(".")} (${e.code}): ${e.message}`).join(", ")}`;
+        const validationErrorMessage = `Invalid arguments for tool '${toolName}': ${error.issues.map(e => `${e.path.join(".")} (${e.code}): ${e.message}`).join(", ")}`;
         return { content: [{ type: "text", text: validationErrorMessage }] };
       } else {
         const errorMessage = error instanceof Error ? error.message : String(error);
