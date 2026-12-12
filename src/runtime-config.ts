@@ -1,3 +1,5 @@
+import { OAuthMetadata } from "@modelcontextprotocol/server";
+
 export type ServerMode = "stdio" | "http";
 
 export interface HttpServerConfig {
@@ -9,24 +11,23 @@ export interface HttpServerConfig {
   endpointUrl: URL;
 }
 
-export interface OAuthServerConfig {
-  metadata: {
-    issuer: string;
-    authorizationEndpoint: string;
-    tokenEndpoint: string;
-    introspectionEndpoint: string;
-    responseTypesSupported: string[];
-    grantTypesSupported: string[];
-    tokenEndpointAuthMethodsSupported: string[];
-    scopesSupported: string[];
-    registrationEndpoint?: string;
-  };
-  requiredScopes: string[];
-  introspection: {
-    endpoint: string;
-    clientId: string;
-    clientSecret: string;
-  };
+export interface OAuthIssuerMetadata {
+  issuer: string;
+  authorization_endpoint: string;
+  token_endpoint: string;
+  response_types_supported: string[];
+  revocation_endpoint: string;
+  introspection_endpoint: string;
+  registration_endpoint: string;
+  scopes_supported: string[];
+  grant_types_supported: string[];
+  token_endpoint_auth_methods_supported: string[];
+}
+
+export interface OAuthIntrospectionConfig {
+  endpoint: string;
+  clientId: string;
+  clientSecret: string;
 }
 
 function getRequiredEnv(name: string, env: NodeJS.ProcessEnv): string {
@@ -106,34 +107,27 @@ export function getHttpServerConfig(env: NodeJS.ProcessEnv): HttpServerConfig {
   return config;
 }
 
-export function getOAuthServerConfig(env: NodeJS.ProcessEnv): OAuthServerConfig {
-  const scopes = parseCsv(env.MCP_OAUTH_SCOPES ?? "public_api,offline_access,openid");
-  const requiredScopes = parseCsv(env.MCP_OAUTH_REQUIRED_SCOPES ?? "public_api");
+export async function fetchIssuerMetadata(env: NodeJS.ProcessEnv): Promise<OAuthMetadata> {
   const issuer = getRequiredEnv("MCP_OAUTH_ISSUER", env);
-  const endpointBaseUrl = new URL(issuer);
-  if (!endpointBaseUrl.pathname.endsWith("/")) {
-    endpointBaseUrl.pathname += "/";
+  const base = issuer.replace(/\/$/, "");
+  const urls = [
+    `${base}/.well-known/openid-configuration`,
+    `${base}/.well-known/oauth-authorization-server`,
+  ];
+
+  for (const url of urls) {
+    const res = await fetch(url);
+    if (res.ok) {
+      return (await res.json()) as OAuthMetadata;
+    }
   }
-  const introspectionEndpoint = new URL("oauth/introspect", endpointBaseUrl).href;
+  throw new Error(`Failed to fetch OAuth/OIDC discovery metadata from ${issuer}`);
+}
 
-  const config: OAuthServerConfig = {
-    metadata: {
-      issuer: issuer,
-      authorizationEndpoint: new URL("oauth/authorize", endpointBaseUrl).href,
-      tokenEndpoint: new URL("oauth/token", endpointBaseUrl).href,
-      introspectionEndpoint,
-      responseTypesSupported: ["code"],
-      grantTypesSupported: ["authorization_code", "refresh_token"],
-      tokenEndpointAuthMethodsSupported: ["client_secret_post", "none"],
-      scopesSupported: scopes,
-    },
-    requiredScopes,
-    introspection: {
-      endpoint: introspectionEndpoint,
-      clientId: getRequiredEnv("MCP_OAUTH_INTROSPECTION_CLIENT_ID", env),
-      clientSecret: getRequiredEnv("MCP_OAUTH_INTROSPECTION_CLIENT_SECRET", env),
-    },
+export function getIntrospectionConfig(introspectionUrl: string, env: NodeJS.ProcessEnv): OAuthIntrospectionConfig {
+  return {
+    endpoint: introspectionUrl,
+    clientId: getRequiredEnv("MCP_OAUTH_INTROSPECTION_CLIENT_ID", env),
+    clientSecret: getRequiredEnv("MCP_OAUTH_INTROSPECTION_CLIENT_SECRET", env),
   };
-
-  return config;
 }
