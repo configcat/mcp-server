@@ -69,12 +69,12 @@ async function runHttp(): Promise<void> {
     res.status(200).json({ status: "ok" });
   });
 
+  const excludedScopes = ["offline_access"];
+
   app.use(mcpAuthMetadataRouter({
     oauthMetadata: issuerMetadata,
     resourceServerUrl: httpConfig.endpointUrl,
-    scopesSupported: (issuerMetadata.scopes_supported ?? []).filter(
-      (s) => s !== "offline_access"
-    ),
+    scopesSupported: (issuerMetadata.scopes_supported ?? []).filter(scope => !excludedScopes.includes(scope)),
     resourceName: serverName,
   }));
 
