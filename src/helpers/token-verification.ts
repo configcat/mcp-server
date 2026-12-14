@@ -1,6 +1,6 @@
 import { type AuthInfo, OAuthError, OAuthErrorCode } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import type { OAuthServerConfig } from "../runtime-config.js";
+import type { OAuthIntrospectionConfig } from "../runtime-config.js";
 
 const timestampSchema = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
 const introspectionSchema = z.object({
@@ -18,22 +18,23 @@ const introspectionSchema = z.object({
 
 export async function verifyAccessToken(
   token: string,
-  config: OAuthServerConfig,
+  issuer: string,
+  config: OAuthIntrospectionConfig,
   resource: URL
 ): Promise<AuthInfo> {
   const body = new URLSearchParams({ token });
   body.set("token_type_hint", "access_token");
-  if (config.introspection.clientId) {
-    body.set("client_id", config.introspection.clientId);
+  if (config.clientId) {
+    body.set("client_id", config.clientId);
   }
-  if (config.introspection.clientSecret) {
-    body.set("client_secret", config.introspection.clientSecret);
+  if (config.clientSecret) {
+    body.set("client_secret", config.clientSecret);
   }
 
   let response: Response;
   let payload: unknown;
   try {
-    response = await fetch(config.introspection.endpoint, {
+    response = await fetch(config.endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: body.toString(),
@@ -45,7 +46,10 @@ export async function verifyAccessToken(
       throw new OAuthError(OAuthErrorCode.ServerError, `OAuth token introspection failed: HTTP ${response.status}`);
     }
     payload = await response.json();
-  } catch {
+  } catch (error) {
+    if (error instanceof OAuthError) {
+      throw error;
+    }
     console.error("OAuth token introspection is unavailable.");
     throw new OAuthError(OAuthErrorCode.ServerError, "OAuth token introspection is unavailable.");
   }
@@ -71,7 +75,7 @@ export async function verifyAccessToken(
     console.error("Token is not intended for this MCP server.");
     throw new OAuthError(OAuthErrorCode.InvalidToken, "Token is not intended for this MCP server.");
   }
-  if (data.iss !== config.metadata.issuer) {
+  if (data.iss !== issuer) {
     console.error("Unexpected token issuer.");
     throw new OAuthError(OAuthErrorCode.InvalidToken, "Unexpected token issuer.");
   }

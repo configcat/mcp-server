@@ -2,13 +2,13 @@
 
 import { createMcpExpressApp, getOAuthProtectedResourceMetadataUrl, mcpAuthMetadataRouter, requireBearerAuth } from "@modelcontextprotocol/express";
 import { toNodeHandler } from "@modelcontextprotocol/node";
-import { createMcpHandler, McpServer, type OAuthMetadata } from "@modelcontextprotocol/server";
+import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
 import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import type { Request, Response } from "express";
 import { handleShutdown } from "./helpers/shutdown.js";
 import { verifyAccessToken } from "./helpers/token-verification.js";
 import { HttpClient } from "./http.js";
-import { getHttpServerConfig, getOAuthServerConfig, resolveServerMode } from "./runtime-config.js";
+import { fetchIssuerMetadata, getHttpServerConfig, getIntrospectionConfig, resolveServerMode } from "./runtime-config.js";
 import { registerConfigCatAPITools } from "./tools/configcat-api.js";
 import { registerConfigCatDocsTools } from "./tools/configcat-docs.js";
 
@@ -47,30 +47,15 @@ async function runStdio(): Promise<void> {
   handleShutdown(() => server.close());
 }
 
-function buildOAuthMetadata(config: ReturnType<typeof getOAuthServerConfig>): OAuthMetadata {
-  const metadata = {
-    issuer: config.metadata.issuer,
-  } as OAuthMetadata;
+async function runHttp(): Promise<void> {
+  const httpConfig = getHttpServerConfig(process.env);
+  const issuerMetadata = await fetchIssuerMetadata(process.env);
 
-  metadata["authorization_endpoint"] = config.metadata.authorizationEndpoint;
-  metadata["token_endpoint"] = config.metadata.tokenEndpoint;
-  metadata["introspection_endpoint"] = config.metadata.introspectionEndpoint;
-  metadata["response_types_supported"] = config.metadata.responseTypesSupported;
-  metadata["grant_types_supported"] = config.metadata.grantTypesSupported;
-  metadata["token_endpoint_auth_methods_supported"] = config.metadata.tokenEndpointAuthMethodsSupported;
-  metadata["scopes_supported"] = config.metadata.scopesSupported;
-
-  if (config.metadata.registrationEndpoint) {
-    metadata["registration_endpoint"] = config.metadata.registrationEndpoint;
+  if (!issuerMetadata.introspection_endpoint) {
+    throw new Error("Introspection endpoint is missing in the issuer metadata");
   }
 
-  return metadata;
-}
-
-function runHttp(): void {
-  const httpConfig = getHttpServerConfig(process.env);
-  const oauthConfig = getOAuthServerConfig(process.env);
-  const oauthMetadata = buildOAuthMetadata(oauthConfig);
+  const introspectionConfig = getIntrospectionConfig(issuerMetadata.introspection_endpoint, process.env);
 
   const app = createMcpExpressApp({
     host: httpConfig.host,
@@ -85,17 +70,17 @@ function runHttp(): void {
   });
 
   app.use(mcpAuthMetadataRouter({
-    oauthMetadata,
+    oauthMetadata: issuerMetadata,
     resourceServerUrl: httpConfig.endpointUrl,
-    scopesSupported: oauthConfig.metadata.scopesSupported,
+    scopesSupported: ["public_api"],
     resourceName: serverName,
   }));
 
   const authMiddleware = requireBearerAuth({
     verifier: {
-      verifyAccessToken: token => verifyAccessToken(token, oauthConfig, httpConfig.endpointUrl),
+      verifyAccessToken: token => verifyAccessToken(token, issuerMetadata.issuer, introspectionConfig, httpConfig.endpointUrl),
     },
-    requiredScopes: oauthConfig.requiredScopes,
+    requiredScopes: ["public_api"],
     resourceMetadataUrl: getOAuthProtectedResourceMetadataUrl(httpConfig.endpointUrl),
   });
 
@@ -122,7 +107,7 @@ function runHttp(): void {
 
 async function main() {
   if (serverMode === "http") {
-    runHttp();
+    await runHttp();
     return;
   }
 
