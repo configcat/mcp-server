@@ -151,24 +151,79 @@ describe("OAuth issuer metadata", () => {
     ["authorization_endpoint"]: `${issuer}/oauth/authorize`,
     ["token_endpoint"]: `${issuer}/oauth/token`,
     ["introspection_endpoint"]: introspection.endpoint,
+    ["response_types_supported"]: ["code"],
+    ["scopes_supported"]: ["public_api", "openid", "offline_access"],
+    ["extension_field"]: "preserved",
   };
 
   it("fetches OpenID discovery metadata first", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json(discoveryMetadata)));
     await expect(fetchIssuerMetadata({ MCP_OAUTH_ISSUER: issuer })).resolves.toEqual(discoveryMetadata);
-    expect(fetch).toHaveBeenCalledWith(`${issuer}/.well-known/openid-configuration`);
+    expect(fetch).toHaveBeenCalledWith(`${issuer}/.well-known/openid-configuration`, expect.objectContaining({
+      redirect: "error",
+      signal: expect.any(AbortSignal),
+    }));
   });
 
-  it("falls back to OAuth authorization-server metadata", async () => {
+  it.each([
+    { configuredIssuer: issuer, base: issuer, oauthPath: "" },
+    { configuredIssuer: `${issuer}/`, base: issuer, oauthPath: "" },
+    { configuredIssuer: `${issuer}/tenant`, base: `${issuer}/tenant`, oauthPath: "/tenant" },
+    { configuredIssuer: `${issuer}/tenant/`, base: `${issuer}/tenant`, oauthPath: "/tenant" },
+  ])("falls back to OAuth authorization-server metadata for $configuredIssuer", async ({ configuredIssuer, base, oauthPath }) => {
     const fetchMock = vi.fn()
       .mockResolvedValueOnce(new Response(null, { status: 404 }))
-      .mockResolvedValueOnce(Response.json(discoveryMetadata));
+      .mockResolvedValueOnce(Response.json({ ...discoveryMetadata, issuer: configuredIssuer }));
     vi.stubGlobal("fetch", fetchMock);
 
-    await expect(fetchIssuerMetadata({ MCP_OAUTH_ISSUER: `${issuer}/` })).resolves.toEqual(discoveryMetadata);
-    expect(fetchMock).toHaveBeenNthCalledWith(1, `${issuer}/.well-known/openid-configuration`);
-    expect(fetchMock).toHaveBeenNthCalledWith(2, `${issuer}/.well-known/oauth-authorization-server`);
+    await expect(fetchIssuerMetadata({ MCP_OAUTH_ISSUER: configuredIssuer }))
+      .resolves.toEqual({ ...discoveryMetadata, issuer: configuredIssuer });
+    expect(fetchMock).toHaveBeenNthCalledWith(1, `${base}/.well-known/openid-configuration`, expect.any(Object));
+    expect(fetchMock).toHaveBeenNthCalledWith(2, `${issuer}/.well-known/oauth-authorization-server${oauthPath}`, expect.any(Object));
   });
+
+  it("rejects a discovery issuer that does not exactly match the configured issuer", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json(discoveryMetadata)));
+    await expect(fetchIssuerMetadata({ MCP_OAUTH_ISSUER: `${issuer}/` }))
+      .rejects.toThrow("issuer does not match");
+    expect(fetch).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    { ["introspection_endpoint"]: "http://auth.example.com/introspect" },
+    { ["introspection_endpoint"]: "http://127.0.0.1:8080/introspect" },
+    { ["authorization_endpoint"]: "https://user:password@auth.example.com/authorize" },
+    { ["token_endpoint"]: "https://auth.example.com/token#fragment" },
+    { ["registration_endpoint"]: "http://auth.example.com/register" },
+    { ["jwks_uri"]: "http://auth.example.com/keys" },
+  ])("rejects unsafe metadata endpoints: %j", async override => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ ...discoveryMetadata, ...override })));
+    await expect(fetchIssuerMetadata({ MCP_OAUTH_ISSUER: issuer })).rejects.toThrow("metadata endpoints");
+  });
+
+  it.each([
+    { ["introspection_endpoint"]: void 0 },
+    { ["response_types_supported"]: "code" },
+    { ["scopes_supported"]: "public_api" },
+    { ["token_endpoint"]: "not-a-url" },
+  ])("rejects malformed discovery metadata: %j", async override => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ ...discoveryMetadata, ...override })));
+    await expect(fetchIssuerMetadata({ MCP_OAUTH_ISSUER: issuer })).rejects.toThrow("Invalid OAuth/OIDC discovery metadata");
+  });
+
+  it.each([
+    "http://auth.example.com",
+    "http://localhost:8080",
+    "http://127.0.0.1:8080",
+    "https://auth.example.com?",
+    "https://user@auth.example.com",
+  ])(
+    "rejects an unsafe configured issuer: %s", async invalidIssuer => {
+      vi.stubGlobal("fetch", vi.fn());
+      await expect(fetchIssuerMetadata({ MCP_OAUTH_ISSUER: invalidIssuer })).rejects.toThrow("MCP_OAUTH_ISSUER");
+      expect(fetch).not.toHaveBeenCalled();
+    }
+  );
 
   it("fails when neither discovery endpoint succeeds", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 404 })));

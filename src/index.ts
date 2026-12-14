@@ -69,12 +69,10 @@ async function runHttp(): Promise<void> {
     res.status(200).json({ status: "ok" });
   });
 
-  const excludedScopes = ["offline_access"];
-
   app.use(mcpAuthMetadataRouter({
     oauthMetadata: issuerMetadata,
     resourceServerUrl: httpConfig.endpointUrl,
-    scopesSupported: (issuerMetadata.scopes_supported ?? []).filter(scope => !excludedScopes.includes(scope)),
+    scopesSupported: ['openid', 'public_api'],
     resourceName: serverName,
   }));
 
@@ -109,7 +107,7 @@ async function runHttp(): Promise<void> {
 
 async function main() {
   if (serverMode === "http") {
-    runHttp();
+    await runHttp();
     return;
   }
 
