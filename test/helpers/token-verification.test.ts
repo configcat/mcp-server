@@ -133,7 +133,7 @@ describe("HTTP bearer authentication", () => {
       verifier: { verifyAccessToken: token => verifyAccessToken(token, issuer, introspection, resource) },
       requiredScopes: ["public_api"],
     });
-    const request = { headers: { authorization: "Bearer token" } } as Request;
+    const request = { headers: { authorization: "Bearer token" } } as unknown as Request;
     const response = {
       status: vi.fn().mockReturnThis(),
       set: vi.fn().mockReturnThis(),
