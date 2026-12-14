@@ -72,7 +72,7 @@ async function runHttp(): Promise<void> {
   app.use(mcpAuthMetadataRouter({
     oauthMetadata: issuerMetadata,
     resourceServerUrl: httpConfig.endpointUrl,
-    scopesSupported: ['openid', 'public_api'],
+    scopesSupported: ["public_api"],
     resourceName: serverName,
   }));
 
