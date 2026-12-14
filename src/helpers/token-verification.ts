@@ -46,7 +46,10 @@ export async function verifyAccessToken(
       throw new OAuthError(OAuthErrorCode.ServerError, `OAuth token introspection failed: HTTP ${response.status}`);
     }
     payload = await response.json();
-  } catch {
+  } catch (error) {
+    if (error instanceof OAuthError) {
+      throw error;
+    }
     console.error("OAuth token introspection is unavailable.");
     throw new OAuthError(OAuthErrorCode.ServerError, "OAuth token introspection is unavailable.");
   }

@@ -100,12 +100,18 @@ describe("verifyAccessToken", () => {
   it.each([401, 500, 302])("fails closed on HTTP %s without exposing the response body", async status => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("sensitive details", { status })));
     await expect(verifyAccessToken("token", issuer, introspection, resource))
-      .rejects.toThrow("OAuth token introspection is unavailable.");
+      .rejects.toMatchObject({
+        code: OAuthErrorCode.ServerError,
+        message: `OAuth token introspection failed: HTTP ${status}`,
+      });
   });
 
   it.each(["TimeoutError", "TypeError"])("fails closed on fetch failure: %s", async name => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new DOMException("sensitive details", name)));
-    await expect(verifyAccessToken("token", issuer, introspection, resource)).rejects.toMatchObject({ code: OAuthErrorCode.ServerError });
+    await expect(verifyAccessToken("token", issuer, introspection, resource)).rejects.toMatchObject({
+      code: OAuthErrorCode.ServerError,
+      message: "OAuth token introspection is unavailable.",
+    });
   });
 
   it("fails closed on invalid JSON", async () => {
