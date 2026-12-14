@@ -1,6 +1,5 @@
 import type { CallToolResult, McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { toMcpInputSchema } from "../helpers/zod-schema.js";
 import type { HttpClient } from "../http";
 
 const LLMS_TXT_URL = "https://configcat.com/docs/llms.txt";
@@ -139,9 +138,9 @@ export async function registerConfigCatDocsTools(server: McpServer, http: HttpCl
     2. Then call the tool "get-sdk-documentation" with specific URL from the SDK Reference list to fetch relevant documentation page.
     
     ${sdkDocs}`,
-      inputSchema: toMcpInputSchema(z.object({
-        url: z.string().url().describe("The URL to fetch SDK documentation from."),
-      })),
+      inputSchema: z.object({
+        url: z.url().describe("The URL to fetch SDK documentation from."),
+      }),
     },
     async ({ url }): Promise<CallToolResult> => {
       try {
