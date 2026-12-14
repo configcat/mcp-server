@@ -18,15 +18,15 @@ export interface OAuthIntrospectionConfig {
   clientSecret: string;
 }
 
-const issuerMetadataSchema = z.object({
+const issuerMetadataSchema = z.looseObject({
   issuer: z.string().min(1),
-  ["authorization_endpoint"]: z.string().url(),
-  ["token_endpoint"]: z.string().url(),
-  ["introspection_endpoint"]: z.string().url(),
-  ["registration_endpoint"]: z.string().url().optional(),
-  ["revocation_endpoint"]: z.string().url().optional(),
-  ["jwks_uri"]: z.string().url().optional(),
-  ["service_documentation"]: z.string().url().optional(),
+  ["authorization_endpoint"]: z.url(),
+  ["token_endpoint"]: z.url(),
+  ["introspection_endpoint"]: z.url(),
+  ["registration_endpoint"]: z.url().optional(),
+  ["revocation_endpoint"]: z.url().optional(),
+  ["jwks_uri"]: z.url().optional(),
+  ["service_documentation"]: z.url().optional(),
   ["response_types_supported"]: z.array(z.string()).min(1),
   ["scopes_supported"]: z.array(z.string()).optional(),
   ["response_modes_supported"]: z.array(z.string()).optional(),
@@ -41,7 +41,7 @@ const issuerMetadataSchema = z.object({
   ["client_id_metadata_document_supported"]: z.boolean().optional(),
   ["authorization_response_iss_parameter_supported"]: z.boolean().optional(),
   ["dpop_signing_alg_values_supported"]: z.array(z.string()).optional(),
-}).passthrough();
+});
 
 function getRequiredEnv(name: string, env: NodeJS.ProcessEnv): string {
   const value = env[name];
@@ -122,7 +122,7 @@ export function getHttpServerConfig(env: NodeJS.ProcessEnv): HttpServerConfig {
 
 export async function fetchIssuerMetadata(env: NodeJS.ProcessEnv): Promise<OAuthMetadata> {
   const issuer = getRequiredEnv("MCP_OAUTH_ISSUER", env);
-  if (!z.string().url().safeParse(issuer).success) {
+  if (!z.url().safeParse(issuer).success) {
     throw new Error("MCP_OAUTH_ISSUER must be a valid HTTPS URL.");
   }
   const issuerUrl = new URL(issuer);
